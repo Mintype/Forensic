@@ -54,7 +54,7 @@ Forensic is a lightweight server-side Fabric mod that logs player and world acti
 
 - [ ] `/forensic help`
 - [x] `/forensic inspect`
-- [ ] `/forensic lookup`
+- [x] `/forensic lookup`
 - [ ] `/forensic rollback`
 - [ ] `/forensic preview`
 - [ ] `/forensic purge`
