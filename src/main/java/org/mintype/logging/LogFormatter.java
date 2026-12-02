@@ -1,7 +1,10 @@
 package org.mintype.logging;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import org.mintype.database.model.ActionType;
 import org.mintype.database.model.LogEntry;
 
@@ -64,7 +67,7 @@ public class LogFormatter {
         return weeks + " week" + (weeks == 1 ? "" : "s");
     }
 
-    public static Component noLogsFound() {
+    public static MutableComponent noLogsFound() {
         MutableComponent message = Component.empty();
         message.append(
                 Component.literal("[Forensic]")
@@ -79,7 +82,7 @@ public class LogFormatter {
 
     }
 
-    public static Component formatLogs(List<LogEntry> logs) {
+    public static MutableComponent formatLogs(List<LogEntry> logs) {
 
         MutableComponent message = Component.empty();
 
@@ -126,6 +129,58 @@ public class LogFormatter {
         }
 
         return message;
+    }
+
+    public static MutableComponent paginationFooter(
+            int range,
+            int page,
+            int maxPage
+    ) {
+
+        int prevPage = page - 1;
+        int nextPage = page + 1;
+
+        MutableComponent footer = Component.literal("\n");
+
+        if (prevPage >= 1) {
+            footer.append(arrow("\u25C0", range, prevPage));
+        } else {
+            footer.append(Component.literal(" ")
+                    .withColor(GRAY));
+        }
+
+        footer.append(Component.literal(" ")
+                .withColor(GRAY));
+
+        footer.append(Component.literal(page + "/" + maxPage)
+                .withColor(ORANGE)
+                .withStyle(style -> style.withBold(true)));
+
+        footer.append(Component.literal(" ")
+                .withColor(GRAY));
+
+        if (nextPage <= maxPage) {
+            footer.append(arrow("\u25B6", range, nextPage));
+        } else {
+            footer.append(Component.literal(" ")
+                    .withColor(GRAY));
+        }
+
+        return footer;
+    }
+
+    private static Component arrow(
+            String glyph,
+            int range,
+            int page
+    ) {
+        String command = "/forensic lookup " + range + " " + page;
+
+        return Component.literal(glyph)
+                .withColor(0x55FFFF)
+                .withStyle(style -> style.withClickEvent(
+                        new ClickEvent.RunCommand(command)
+                ));
     }
 
     private static Component formatEntry(LogEntry log) {

@@ -232,7 +232,8 @@ public class SQLiteDatabase implements Database {
             Long since,
             String playerName,
             String action,
-            int limit
+            int limit,
+            int offset
     ) {
         List<LogEntry> logs = new ArrayList<>();
 
@@ -245,6 +246,87 @@ public class SQLiteDatabase implements Database {
         List<Object> parameters = new ArrayList<>();
         parameters.add(world);
 
+        appendLookupFilters(sql, parameters, centerX, centerY, centerZ, range, since, playerName, action);
+
+        sql.append("""
+        ORDER BY timestamp DESC
+        LIMIT ?
+        OFFSET ?
+        """);
+
+        parameters.add(limit);
+        parameters.add(offset);
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql.toString())) {
+
+            for (int i = 0; i < parameters.size(); i++) {
+                statement.setObject(i + 1, parameters.get(i));
+            }
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                while (result.next()) {
+                    logs.add(readLog(result));
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to lookup logs.", e);
+        }
+
+        return logs;
+    }
+
+    @Override
+    public int countLookupLogs(
+            String world,
+            Integer centerX,
+            Integer centerY,
+            Integer centerZ,
+            Integer range,
+            Long since,
+            String playerName,
+            String action
+    ) {
+        StringBuilder sql = new StringBuilder("""
+        SELECT COUNT(*)
+        FROM logs
+        WHERE world = ?
+        """);
+
+        List<Object> parameters = new ArrayList<>();
+        parameters.add(world);
+
+        appendLookupFilters(sql, parameters, centerX, centerY, centerZ, range, since, playerName, action);
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql.toString())) {
+
+            for (int i = 0; i < parameters.size(); i++) {
+                statement.setObject(i + 1, parameters.get(i));
+            }
+
+            try (ResultSet result = statement.executeQuery()) {
+                return result.getInt(1);
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to count logs.", e);
+        }
+    }
+
+    private void appendLookupFilters(
+            StringBuilder sql,
+            List<Object> parameters,
+            Integer centerX,
+            Integer centerY,
+            Integer centerZ,
+            Integer range,
+            Long since,
+            String playerName,
+            String action
+    ) {
         // Range filter
         if (range != null) {
             sql.append("""
@@ -278,33 +360,6 @@ public class SQLiteDatabase implements Database {
             sql.append(" AND action = ?");
             parameters.add(action.toUpperCase());
         }
-
-        sql.append("""
-        ORDER BY timestamp DESC
-        LIMIT ?
-        """);
-
-        parameters.add(limit);
-
-        try (PreparedStatement statement =
-                     connection.prepareStatement(sql.toString())) {
-
-            for (int i = 0; i < parameters.size(); i++) {
-                statement.setObject(i + 1, parameters.get(i));
-            }
-
-            try (ResultSet result = statement.executeQuery()) {
-
-                while (result.next()) {
-                    logs.add(readLog(result));
-                }
-            }
-
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to lookup logs.", e);
-        }
-
-        return logs;
     }
 
     private LogEntry readLog(ResultSet result) throws SQLException {

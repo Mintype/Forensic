@@ -54,7 +54,22 @@ public interface Database {
             Long since,
             String playerName,
             String action,
-            int limit
+            int limit,
+            int offset
+    );
+
+    /**
+     * Returns the total number of logs that match the given filters.
+     */
+    int countLookupLogs(
+            String world,
+            Integer centerX,
+            Integer centerY,
+            Integer centerZ,
+            Integer range,
+            Long since,
+            String playerName,
+            String action
     );
 
     /**
